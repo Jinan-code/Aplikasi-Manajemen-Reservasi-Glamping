@@ -1,4 +1,10 @@
-const API_URL = 'http://localhost/pemweb/UAS/backend/api';
+function getApiUrl() {
+    const p = window.location.pathname;
+    const idx = p.indexOf('/frontend/');
+    const root = idx >= 0 ? p.substring(0, idx) : '';
+    return window.location.origin + root + '/backend/api';
+}
+const API_URL = getApiUrl();
 
 // Get auth token
 function getToken() {
