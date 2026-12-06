@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Booking - Glamping Paradise</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        @media print {
+            .navbar, #loadingScreen, #particles, #scrollProgress, #darkModeToggle, #backToTop, .whatsapp-float { display: none !important; }
+            body { background: #fff; }
+            .card { box-shadow: none; border: 1px solid #ccc; }
+            button { display: none !important; }
+            form { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="loader"></div>
+        <div class="loading-text">Loading...</div>
+    </div>
+    <div id="scrollProgress"></div>
+    <div id="particles"></div>
+    <button id="darkModeToggle" data-tooltip="Toggle Dark Mode">🌙</button>
+    <button id="backToTop" data-tooltip="Back to Top">↑</button>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Glamping Paradise</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Beranda</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+                <li><a href="check-booking.html">Cek Booking</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container" style="max-width: 640px;">
+            <h2 class="section-title">Cek Status Booking</h2>
+
+            <div class="card">
+                <div class="card-body p-2">
+                    <div id="alertContainer"></div>
+
+                    <form id="checkForm">
+                        <div class="form-group">
+                            <label class="form-label">Kode Booking</label>
+                            <input type="text" class="form-control" id="bookingCode" placeholder="BK123456789" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Email / No. Telepon</label>
+                            <input type="text" class="form-control" id="email" placeholder="email@example.com atau 08123456789" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Cek Status</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="bookingResult" style="display: none; margin-top: 2rem;">
+                <div class="card" id="ticketCard">
+                    <div class="card-body p-2">
+                        <h3 class="mb-1">Detail Booking</h3>
+                        <div id="bookingDetail"></div>
+
+                        <div id="paymentSection" style="margin-top:1rem;"></div>
+                        <div id="rescheduleSection" style="margin-top:1rem;"></div>
+
+                        <div style="margin-top:1rem; display:flex; gap:.5rem; flex-wrap:wrap;">
+                            <button class="btn btn-outline" onclick="window.print()">🖨️ Cetak Tiket</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="assets/js/app.js?v=4"></script>
+    <script>
+        let currentBooking = null;
+
+        document.getElementById('checkForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const bookingCode = document.getElementById('bookingCode').value;
+            const email = document.getElementById('email').value;
+            const alertContainer = document.getElementById('alertContainer');
+
+            try {
+                const booking = await apiCall(`bookings.php?action=ticket&booking_code=${encodeURIComponent(bookingCode)}&email=${encodeURIComponent(email)}`);
+                currentBooking = booking;
+                renderBooking(booking);
+                document.getElementById('bookingResult').style.display = 'block';
+                alertContainer.innerHTML = '';
+            } catch (error) {
+                alertContainer.innerHTML = `<div class="alert alert-error">${error.message}</div>`;
+                document.getElementById('bookingResult').style.display = 'none';
+            }
+        });
+
+        function esc(v){ return (v==null?'':String(v)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+        function renderBooking(booking) {
+            const statusBadge = {
+                'pending': '<span class="badge badge-warning">Menunggu</span>',
+                'confirmed': '<span class="badge badge-success">Dikonfirmasi</span>',
+                'cancelled': '<span class="badge badge-danger">Dibatalkan</span>',
+                'completed': '<span class="badge badge-info">Selesai</span>'
+            };
+            const payBadge = {
+                'pending': '<span class="badge badge-warning">Belum dibayar</span>',
+                'paid': '<span class="badge badge-success">Lunas</span>',
+                'refunded': '<span class="badge badge-info">Refund</span>'
+            };
+
+            const img = booking.equipment_image ? `${API_URL.replace('/api','')}/${booking.equipment_image}`.replace('/backend','') : '';
+            // build image url relative to frontend? equipment_image is assets/... or uploads
+            let imgUrl = booking.equipment_image || '';
+            if (imgUrl && !imgUrl.startsWith('http') && !imgUrl.startsWith('assets') && !imgUrl.startsWith('uploads')) {
+                imgUrl = 'assets/' + imgUrl;
+            }
+            if (imgUrl && !imgUrl.startsWith('http')) {
+                // if stored as assets/... (relative to frontend root)
+                imgUrl = imgUrl;
+            }
+
+            document.getElementById('bookingDetail').innerHTML = `
+                ${booking.equipment_image ? `<img src="${esc(booking.equipment_image)}" alt="${esc(booking.equipment_name)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-bottom:1rem;">` : ''}
+                <table style="width: 100%;">
+                    <tr><td><strong>Kode Booking:</strong></td><td>${esc(booking.booking_code)}</td></tr>
+                    <tr><td><strong>Status:</strong></td><td>${statusBadge[booking.status] || booking.status}</td></tr>
+                    <tr><td><strong>Pembayaran:</strong></td><td>${payBadge[booking.payment_status] || booking.payment_status}</td></tr>
+                    <tr><td><strong>Peralatan:</strong></td><td>${esc(booking.equipment_name)}</td></tr>
+                    <tr><td><strong>Tanggal Mulai:</strong></td><td>${formatDate(booking.start_date)}</td></tr>
+                    <tr><td><strong>Tanggal Selesai:</strong></td><td>${formatDate(booking.end_date)}</td></tr>
+                    <tr><td><strong>Jumlah:</strong></td><td>${booking.quantity} unit</td></tr>
+                    <tr><td><strong>Total Biaya:</strong></td><td>${formatCurrency(parseFloat(booking.total_price) + parseFloat(booking.insurance_fee))}</td></tr>
+                    <tr><td><strong>Asuransi:</strong></td><td>${booking.has_insurance ? 'Ya' : 'Tidak'}</td></tr>
+                    <tr><td><strong>Nama Kontak:</strong></td><td>${esc(booking.contact_name)}</td></tr>
+                    <tr><td><strong>Email:</strong></td><td>${esc(booking.contact_email)}</td></tr>
+                    <tr><td><strong>Telepon:</strong></td><td>${esc(booking.contact_phone)}</td></tr>
+                    ${booking.payment_proof ? `<tr><td><strong>Bukti Bayar:</strong></td><td><a href="${API_URL.replace('/api','')}/uploads/${esc(booking.payment_proof)}" target="_blank">Lihat file</a></td></tr>` : ''}
+                </table>
+
+                ${booking.status === 'confirmed' ? `
+                    <div class="mt-2" style="background: var(--light-color); padding: 1rem; border-radius: 8px;">
+                        <h4>📋 Checklist Pengambilan</h4>
+                        <p>Silakan tunjukkan kode booking ini saat pengambilan peralatan</p>
+                        <div style="text-align: center; margin-top: 1rem;">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(booking.booking_code)}" alt="QR booking ${esc(booking.booking_code)}" width="160" height="160" style="display:block;margin:0 auto 1rem;">
+                            <div style="font-size: 2rem; font-weight: bold; background: var(--primary-color); color: white; padding: 1rem; border-radius: 8px;">
+                                ${esc(booking.booking_code)}
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+
+            // Payment proof upload
+            if (booking.status !== 'cancelled') {
+                document.getElementById('paymentSection').innerHTML = `
+                    <div class="card" style="background:var(--light-color);">
+                        <div class="card-body p-2">
+                            <h4>💳 Pembayaran</h4>
+                            <p>Status: ${payBadge[booking.payment_status] || booking.payment_status}</p>
+                            ${booking.payment_proof ? `<p>Bukti sudah diupload. <a href="${API_URL.replace('/api','')}/uploads/${esc(booking.payment_proof)}" target="_blank">Lihat</a></p>` : '<p>Belum ada bukti pembayaran.</p>'}
+                            <form id="proofForm" enctype="multipart/form-data">
+                                <input type="hidden" name="booking_id" value="${booking.id}">
+                                <div class="form-group">
+                                    <label class="form-label">Upload Bukti Pembayaran (jpg/png/pdf, max 5MB)</label>
+                                    <input type="file" class="form-control" name="proof" accept="image/*,application/pdf" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Upload Bukti</button>
+                            </form>
+                            <div id="proofAlert" style="margin-top:.5rem;"></div>
+                        </div>
+                    </div>
+                `;
+                const proofForm = document.getElementById('proofForm');
+                if (proofForm) {
+                    proofForm.addEventListener('submit', async (ev) => {
+                        ev.preventDefault();
+                        const fd = new FormData(proofForm);
+                        const alertBox = document.getElementById('proofAlert');
+                        try {
+                            const res = await fetch(`${API_URL}/bookings.php?action=payment-proof`, {
+                                method: 'POST',
+                                headers: { 'Authorization': `Bearer ${getToken()}` },
+                                body: fd
+                            });
+                            const data = await res.json();
+                            if (!res.ok) throw new Error(data.message || 'Gagal upload');
+                            alertBox.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+                            // refresh
+                            const refreshed = await apiCall(`bookings.php?action=ticket&booking_code=${encodeURIComponent(booking.booking_code)}&email=${encodeURIComponent(booking.contact_email)}`);
+                            currentBooking = refreshed;
+                            renderBooking(refreshed);
+                        } catch (err) {
+                            alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+                        }
+                    });
+                }
+            } else {
+                document.getElementById('paymentSection').innerHTML = '';
+            }
+
+            // Reschedule
+            if (booking.status === 'pending' || booking.status === 'confirmed') {
+                document.getElementById('rescheduleSection').innerHTML = `
+                    <div class="card" style="background:var(--light-color);">
+                        <div class="card-body p-2">
+                            <h4>🗓️ Jadwal Ulang</h4>
+                            <form id="rescheduleForm">
+                                <input type="hidden" name="booking_id" value="${booking.id}">
+                                <div class="form-group">
+                                    <label class="form-label">Tanggal Mulai Baru</label>
+                                    <input type="date" class="form-control" id="rsStart" value="${booking.start_date}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Tanggal Selesai Baru</label>
+                                    <input type="date" class="form-control" id="rsEnd" value="${booking.end_date}" required>
+                                </div>
+                                <button type="submit" class="btn btn-outline">Jadwal Ulang</button>
+                            </form>
+                            <div id="rsAlert" style="margin-top:.5rem;"></div>
+                        </div>
+                    </div>
+                `;
+                const rsForm = document.getElementById('rescheduleForm');
+                if (rsForm) {
+                    rsForm.addEventListener('submit', async (ev) => {
+                        ev.preventDefault();
+                        const alertBox = document.getElementById('rsAlert');
+                        try {
+                            const data = await apiCall('bookings.php?action=reschedule', 'POST', {
+                                booking_id: booking.id,
+                                start_date: document.getElementById('rsStart').value,
+                                end_date: document.getElementById('rsEnd').value
+                            });
+                            alertBox.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+                            const refreshed = await apiCall(`bookings.php?action=ticket&booking_code=${encodeURIComponent(booking.booking_code)}&email=${encodeURIComponent(booking.contact_email)}`);
+                            currentBooking = refreshed;
+                            renderBooking(refreshed);
+                        } catch (err) {
+                            alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+                        }
+                    });
+                }
+            } else {
+                document.getElementById('rescheduleSection').innerHTML = '';
+            }
+        }
+    </script>
+</body>
+</html>

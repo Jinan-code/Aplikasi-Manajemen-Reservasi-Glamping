@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Booking - Admin</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Admin Dashboard</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="users.html">Users</a></li>
+                <li><a href="bookings.html">Booking</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+                <li><a href="logs.html">Logs</a></li>
+                <li><a href="#" onclick="logout()" class="btn btn-danger">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container">
+            <h2 class="section-title">Manajemen Booking</h2>
+            
+            <div id="bookingsList">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </section>
+
+    <script src="../assets/js/app.js?v=4"></script>
+    <script>
+        if (!requireAuth()) window.location.href = '../login.html';
+        if (!requireRole('staff', 'admin')) window.location.href = '../index.html';
+        
+        async function loadBookings() {
+            try {
+                const bookings = await apiCall('bookings.php?action=all');
+                const container = document.getElementById('bookingsList');
+                
+                if (bookings.length === 0) {
+                    container.innerHTML = '<p class="text-center">Belum ada booking</p>';
+                    return;
+                }
+                
+                const statusBadge = {
+                    'pending': '<span class="badge badge-warning">Menunggu</span>',
+                    'confirmed': '<span class="badge badge-success">Dikonfirmasi</span>',
+                    'cancelled': '<span class="badge badge-danger">Dibatalkan</span>',
+                    'completed': '<span class="badge badge-info">Selesai</span>'
+                };
+                
+                container.innerHTML = `
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Kode</th>
+                                <th>User</th>
+                                <th>Peralatan</th>
+                                <th>Tanggal</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                 <th>Asuransi</th>
+                                 <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${bookings.map(b => `
+                                <tr>
+                                    <td>${b.booking_code}</td>
+                                    <td>${b.user_name}<br><small>${b.user_email}</small></td>
+                                    <td>${b.equipment_name}<br><small>${b.quantity} unit</small></td>
+                                    <td>${formatDate(b.start_date)}<br>- ${formatDate(b.end_date)}</td>
+                                    <td>${formatCurrency(parseFloat(b.total_price) + parseFloat(b.insurance_fee))}</td>
+                                    <td>${statusBadge[b.status]}</td>
+                                     <td>${b.has_insurance ? '✓' : '-'}</td>
+                                     <td>${b.status === 'pending' ? `<button class="btn btn-primary" onclick="confirmBooking(${b.id})">Konfirmasi</button>` : ''} ${b.status === 'confirmed' || b.status === 'completed' ? `<button class="btn btn-outline" onclick="recordCondition(${b.id})">Kondisi alat</button>` : ''} ${b.payment_status !== 'paid' && b.status !== 'cancelled' ? `<button class="btn btn-success" onclick="markPaid(${b.id})">Tandai Lunas</button>` : ''}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        async function confirmBooking(id) {
+            try {
+                await apiCall('bookings.php?action=confirm', 'POST', { booking_id: id });
+                showToast('Booking dikonfirmasi', 'success');
+                loadBookings();
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        async function markPaid(id) {
+            try {
+                await apiCall('bookings.php?action=mark-paid', 'POST', { booking_id: id });
+                showToast('Pembayaran dikonfirmasi', 'success');
+                loadBookings();
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+        async function recordCondition(id) {
+            const checkout = prompt('Kondisi saat alat keluar:', 'baik');
+            if (!checkout) return;
+            const returned = prompt('Kondisi saat alat kembali:', 'baik');
+            const notes = prompt('Catatan kerusakan/kehilangan:', '') || '';
+            const fee = prompt('Biaya penggantian/deposit:', '0') || '0';
+            try {
+                await apiCall('bookings.php?action=condition', 'POST', { booking_id: id, checkout_condition: checkout, return_condition: returned, damage_notes: notes, replacement_fee: Number(fee) || 0 });
+                showToast('Kondisi alat tersimpan', 'success');
+                loadBookings();
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+        
+        loadBookings();
+    </script>
+</body>
+</html>
+

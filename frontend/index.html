@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glamping Paradise | Stay closer to nature</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen">
+        <div class="loader"></div>
+        <div class="loading-text">Glamping Paradise</div>
+    </div>
+    
+    <!-- Scroll Progress Bar -->
+    <div id="scrollProgress"></div>
+    
+    <!-- Particle Background -->
+    <div id="particles"></div>
+    
+    <!-- Dark Mode Toggle -->
+    <button id="darkModeToggle" data-tooltip="Toggle Dark Mode">🌙</button>
+    
+    <!-- Back to Top Button -->
+    <button id="backToTop" data-tooltip="Back to Top">↑</button>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Glamping Paradise</h2>
+            </div>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html">Beranda</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+                <li><a href="check-booking.html">Cek Booking</a></li>
+                <li id="authButtons">
+                    <a href="login.html" class="btn btn-outline">Login</a>
+                    <a href="register.html" class="btn btn-primary">Daftar</a>
+                </li>
+                <li id="userMenu" style="display: none;">
+                    <a href="profile.html" class="btn btn-outline">Profil</a>
+                    <a href="#" onclick="logout()" class="btn btn-danger">Logout</a>
+                </li>
+            </ul>
+            <div class="hamburger" id="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-content">
+            <span class="eyebrow">Glamping, reimagined</span>
+            <h1>Stay wild.<br><span>Stay comfortable.</span></h1>
+            <p>Perlengkapan pilihan, suasana alam, dan pengalaman menginap yang terasa effortless.</p>
+            <div class="hero-actions">
+                <a href="equipment.html" class="btn btn-primary btn-lg">Mulai reservasi <span>↗</span></a>
+                <a href="#cara-reservasi" class="text-link">Explore the experience <span>↓</span></a>
+            </div>
+            <div class="hero-proof">
+                <div class="avatar-stack"><span>R</span><span>A</span><span>D</span><span>+</span></div>
+                <div><strong>4.9/5</strong><small>from 500+ happy campers</small></div>
+            </div>
+        </div>
+        <div class="hero-visual" aria-label="Pemandangan glamping di alam">
+            <div class="hero-image"></div>
+            <div class="floating-note"><span class="note-icon">✦</span><div><strong>Wild, but easy.</strong><small>Everything is ready for you.</small></div></div>
+            <div class="hero-location"><span>⌖</span> Lembang, West Java</div>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="container">
+            <div class="section-heading"><span class="eyebrow">Why stay with us</span><h2 class="section-title">Everything you need,<br><em>nothing you don't.</em></h2><p>Detail kecil yang membuat perjalanan singkat terasa jauh lebih berarti.</p></div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">✅</div>
+                    <h3>Peralatan Berkualitas</h3>
+                    <p>Semua peralatan camping kami dalam kondisi prima dan terawat dengan baik</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">💰</div>
+                    <h3>Harga Terjangkau</h3>
+                    <p>Tarif sewa yang kompetitif dengan berbagai paket hemat untuk keluarga</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🛡️</div>
+                    <h3>Asuransi Tersedia</h3>
+                    <p>Perlindungan pembatalan dengan refund hingga 100% untuk ketenangan Anda</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📱</div>
+                    <h3>Booking Mudah</h3>
+                    <p>Sistem reservasi online yang simpel dan cepat, kapan saja dimana saja</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="popular-section">
+        <div class="container">
+            <div class="section-heading compact-heading"><span class="eyebrow">Popular right now</span><h2 class="section-title">Pick your<br><em>perfect setup.</em></h2><a href="equipment.html" class="article-read-link">Lihat semua peralatan <span>↗</span></a></div>
+            <div class="popular-grid">
+                <a class="popular-card" href="equipment.html"><img src="assets/images/tenda-dome-4-orang.webp" alt="Tenda Dome 4 Orang"><div><small>Tenda · 4 orang</small><strong>Tenda Dome</strong><span>Mulai Rp150.000 / hari ↗</span></div></a>
+                <a class="popular-card" href="equipment.html"><img src="assets/images/paket-glamping-deluxe.webp" alt="Paket Glamping Deluxe"><div><small>Paket · all in</small><strong>Glamping Deluxe</strong><span>Mulai Rp500.000 / hari ↗</span></div></a>
+                <a class="popular-card" href="equipment.html"><img src="assets/images/hammock-relax.jpeg?v=2" alt="Hammock Relax"><div><small>Comfort · outdoor</small><strong>Hammock Relax</strong><span>Mulai Rp75.000 / hari ↗</span></div></a>
+            </div>
+        </div>
+    </section>
+
+    <section class="testimonial-section">
+        <div class="container testimonial-layout"><div><span class="eyebrow">Camper stories</span><h2 class="section-title">Small trips.<br><em>Big memories.</em></h2></div><blockquote>“Booking-nya gampang, alatnya bersih, dan semua sesuai foto. Weekend singkat kami jadi terasa spesial.”<cite>— Raka &amp; friends · Bandung</cite></blockquote></div>
+    </section>
+
+    <section class="faq-section">
+        <div class="container"><div class="section-heading compact-heading"><span class="eyebrow">Need to know</span><h2 class="section-title">Before you<br><em>go outside.</em></h2></div><div class="faq-list"><details open><summary>Apakah saya harus memiliki akun untuk booking?</summary><p>Ya. Akun membantu kami menyimpan detail reservasi dan memudahkan kamu mengecek status booking.</p></details><details><summary>Apakah peralatan sudah termasuk perlengkapan tambahan?</summary><p>Setiap item memiliki deskripsi dan isi paket masing-masing. Cek detailnya sebelum booking.</p></details><details><summary>Bagaimana jika ingin membatalkan booking?</summary><p>Ajukan pembatalan melalui halaman profil. Kebijakan refund mengikuti pilihan asuransi dan waktu pembatalan.</p></details></div></div>
+    </section>
+
+    <section class="location-section">
+        <div class="container location-card"><div><span class="eyebrow">Find your way out</span><h2 class="section-title">Ready at<br><em>Lembang.</em></h2><p>Basecamp kami berada di area Lembang, Jawa Barat. Hubungi kami untuk detail titik pengambilan alat.</p><a class="btn btn-primary" href="https://maps.google.com/?q=Lembang%2C%20Jawa%20Barat" target="_blank" rel="noopener">Buka Google Maps ↗</a></div><div class="location-art"><span>⌖</span><strong>LEMBANG</strong><small>WEST JAVA · INDONESIA</small></div></div>
+    </section>
+
+    <section class="about" id="cara-reservasi">
+        <div class="container">
+            <h2 class="section-title">Cara Reservasi</h2>
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h3>Pilih Peralatan</h3>
+                    <p>Browse katalog lengkap peralatan dan paket glamping kami</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <h3>Pilih Tanggal</h3>
+                    <p>Tentukan tanggal mulai dan selesai sewa sesuai rencana Anda</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h3>Isi Data</h3>
+                    <p>Lengkapi data kontak dan pilih asuransi jika diperlukan</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <h3>Konfirmasi</h3>
+                    <p>Dapatkan kode booking dan kartu pengambilan alat</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta">
+        <div class="container">
+            <h2>Siap Memulai Petualangan?</h2>
+            <p>Reservasi sekarang dan nikmati pengalaman glamping yang tak terlupakan</p>
+            <a href="equipment.html" class="btn btn-light btn-lg">Lihat Peralatan</a>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>Glamping Paradise</h3>
+                    <p>Solusi terpercaya untuk kebutuhan glamping dan camping Anda</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Link Cepat</h4>
+                    <ul>
+                        <li><a href="equipment.html">Peralatan</a></li>
+                        <li><a href="articles.html">Artikel</a></li>
+                        <li><a href="check-booking.html">Cek Booking</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Kontak</h4>
+                    <p>Email: info@glampingparadise.com</p>
+                    <p>Phone: +62 812-3456-7890</p>
+                    <p>Alamat: Jl. Camping No. 123, Indonesia</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Glamping Paradise. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        // Check auth status
+        checkAuthStatus();
+    </script>
+</body>
+</html>

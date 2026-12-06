@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Glamping Paradise</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="loader"></div>
+        <div class="loading-text">Loading...</div>
+    </div>
+    <div id="scrollProgress"></div>
+    <div id="particles"></div>
+    <button id="darkModeToggle" data-tooltip="Toggle Dark Mode">🌙</button>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Glamping Paradise</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Beranda</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container" style="max-width: 500px;">
+            <div class="card">
+                <div class="card-body p-2">
+                    <h2 class="text-center mb-2">Login</h2>
+                    
+                    <div id="alertContainer"></div>
+                    
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" required>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+                    </form>
+                    
+                    <p class="text-center mt-2">
+                        Belum punya akun? <a href="register.html">Daftar di sini</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="assets/js/app.js?v=3"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const alertContainer = document.getElementById('alertContainer');
+            
+            try {
+                const result = await apiCall('auth.php?action=login', 'POST', { email, password });
+                
+                setAuth(result.token, result.user);
+                
+                if (typeof showToast === 'function') {
+                    showToast('Login berhasil. Mengalihkan...', 'success');
+                } else {
+                    showAlert('Login berhasil. Mengalihkan...', 'success');
+                }
+                
+                setTimeout(() => {
+                    if (result.user.role === 'admin') {
+                        window.location.href = 'admin/dashboard.html';
+                    } else if (result.user.role === 'staff') {
+                        window.location.href = 'staff/dashboard.html';
+                    } else {
+                        window.location.href = 'profile.html';
+                    }
+                }, 1000);
+            } catch (error) {
+                alertContainer.innerHTML = `<div class="alert alert-error">${error.message}</div>`;
+            }
+        });
+    </script>
+</body>
+</html>

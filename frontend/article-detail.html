@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Artikel - Glamping Paradise</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="loader"></div>
+        <div class="loading-text">Loading...</div>
+    </div>
+    <div id="scrollProgress"></div>
+    <div id="particles"></div>
+    <button id="darkModeToggle" data-tooltip="Toggle Dark Mode">🌙</button>
+    <button id="backToTop" data-tooltip="Back to Top">↑</button>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Glamping Paradise</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Beranda</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container" style="max-width: 800px;">
+             <a class="article-back" href="articles.html">← Semua artikel</a>
+             <div id="articleContent">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </section>
+
+    <script src="assets/js/app.js?v=4"></script>
+    <script>
+        async function loadArticle() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const slug = urlParams.get('slug');
+            
+            if (!slug) {
+                window.location.href = 'articles.html';
+                return;
+            }
+            
+            try {
+                const article = await apiCall(`articles.php?slug=${slug}`);
+                
+                document.getElementById('articleContent').innerHTML = `
+                    <article class="article-detail-card">
+                        <img src="${article.image_url || articleImage(article.slug)}" alt="${article.title}" class="article-cover" onerror="this.onerror=null;this.src=articleImage('${article.slug}')">
+                        <div class="article-detail-body">
+                            <span class="eyebrow">Camping journal</span>
+                            <h1>${article.title}</h1>
+                            <div class="article-meta"><span>Oleh ${article.author_name || 'Admin'}</span><span>${formatDate(article.created_at)}</span><span>${Math.max(1, Math.ceil(article.content.split(/\s+/).length / 180))} menit baca</span></div>
+                            <div class="article-content">${formatArticleContent(article.content)}</div>
+                            <div class="article-share"><span>Bagikan artikel</span><div><a href="https://wa.me/?text=${encodeURIComponent(article.title + ' ' + window.location.href)}" target="_blank" rel="noopener">WhatsApp</a><button type="button" onclick="copyArticleLink()">Salin link</button><button type="button" onclick="toggleBookmark('${article.slug}', this)">☆ Simpan</button></div></div>
+                            <div class="related-articles"><strong>Baca juga</strong><div><a href="articles.html">Semua panduan camping <span>↗</span></a><a href="equipment.html">Pilih perlengkapanmu <span>↗</span></a></div></div>
+                            <a href="articles.html" class="btn btn-outline">← Kembali ke artikel</a>
+                        </div>
+                    </article>
+                `;
+            } catch (error) {
+                document.getElementById('articleContent').innerHTML = 
+                    `<div class="alert alert-error">${error.message}</div>`;
+            }
+        }
+        
+        function articleImage(slug) {
+            const images = {
+                'tips-memilih-tenda-untuk-pemula': 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=1200&q=85',
+                'checklist-alat-camping-lengkap': 'https://images.unsplash.com/photo-1475483768296-6163e08872a1?auto=format&fit=crop&w=1200&q=85',
+                'glamping-minimalis-budget': 'https://images.unsplash.com/photo-1520984032042-162d526883e0?auto=format&fit=crop&w=1200&q=85'
+            };
+            return images[slug] || images['tips-memilih-tenda-untuk-pemula'];
+        }
+
+        function escapeHTML(value) {
+            return value.replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
+        }
+
+        function formatInline(value) {
+            return escapeHTML(value).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        }
+
+        function formatArticleContent(content) {
+            const lines = content.replace(/\r/g, '').split('\n');
+            const output = [];
+            let paragraph = [];
+            let listType = null;
+            let listItems = [];
+            const flushParagraph = () => {
+                if (paragraph.length) output.push(`<p>${paragraph.map(formatInline).join('<br>')}</p>`);
+                paragraph = [];
+            };
+            const flushList = () => {
+                if (listItems.length) output.push(`<${listType}>${listItems.map(item => `<li>${formatInline(item)}</li>`).join('')}</${listType}>`);
+                listItems = [];
+                listType = null;
+            };
+            lines.forEach(rawLine => {
+                const line = rawLine.trim();
+                if (!line) { flushParagraph(); return; }
+                const heading = line.match(/^\*\*(.+?)\*\*:?$/);
+                const numbered = line.match(/^\d+[.)]\s*(.+)$/);
+                const bullet = line.match(/^[-•]\s*(.+)$/);
+                if (heading) {
+                    flushParagraph(); flushList(); output.push(`<h3>${formatInline(heading[1])}</h3>`);
+                } else if (numbered) {
+                    flushParagraph(); if (listType !== 'ol') flushList(); listType = 'ol'; listItems.push(numbered[1]);
+                } else if (bullet) {
+                    flushParagraph(); if (listType !== 'ul') flushList(); listType = 'ul'; listItems.push(bullet[1]);
+                } else {
+                    flushList(); paragraph.push(line);
+                }
+            });
+            flushParagraph(); flushList();
+            return output.join('');
+        }
+
+        async function copyArticleLink() {
+            await navigator.clipboard.writeText(window.location.href);
+            showToast('Link artikel disalin', 'success');
+        }
+        function toggleBookmark(slug, button) {
+            const bookmarks = JSON.parse(localStorage.getItem('articleBookmarks') || '[]');
+            const saved = bookmarks.includes(slug);
+            localStorage.setItem('articleBookmarks', JSON.stringify(saved ? bookmarks.filter(item => item !== slug) : [...bookmarks, slug]));
+            button.textContent = saved ? '☆ Simpan' : '★ Tersimpan';
+            showToast(saved ? 'Bookmark dihapus' : 'Artikel disimpan', 'success');
+        }
+
+        loadArticle();
+    </script>
+</body>
+</html>

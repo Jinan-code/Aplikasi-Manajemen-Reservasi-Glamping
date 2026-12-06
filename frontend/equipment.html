@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peralatan Camping - Glamping Paradise</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="loader"></div>
+        <div class="loading-text">Loading...</div>
+    </div>
+    <div id="scrollProgress"></div>
+    <div id="particles"></div>
+    <button id="darkModeToggle" data-tooltip="Toggle Dark Mode">🌙</button>
+    <button id="backToTop" data-tooltip="Back to Top">↑</button>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Glamping Paradise</h2>
+            </div>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html">Beranda</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+                <li><a href="check-booking.html">Cek Booking</a></li>
+                <li id="authButtons">
+                    <a href="login.html" class="btn btn-outline">Login</a>
+                    <a href="register.html" class="btn btn-primary">Daftar</a>
+                </li>
+                <li id="userMenu" style="display: none;">
+                    <a href="profile.html" class="btn btn-outline">Profil</a>
+                    <a href="#" onclick="logout()" class="btn btn-danger">Logout</a>
+                </li>
+            </ul>
+            <div class="hamburger" id="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container">
+            <div class="catalog-heading">
+                <div>
+                    <span class="eyebrow">Choose your adventure</span>
+                    <h2 class="section-title">Peralatan &<br><em>paket camping.</em></h2>
+                    <p>Pilih perlengkapan yang kamu butuhkan. Mulai dari tenda sampai aksesori untuk membuat camping lebih nyaman.</p>
+                </div>
+                <div class="catalog-stat"><strong>11+</strong><span>pilihan perlengkapan<br>siap dipinjam</span></div>
+            </div>
+            <div class="catalog-filters" aria-label="Filter kategori">
+                <input class="catalog-search" id="equipmentSearch" type="search" placeholder="Cari tenda, hammock, kompor..." aria-label="Cari peralatan">
+                <select class="catalog-price" id="priceFilter" aria-label="Filter harga"><option value="all">Semua harga</option><option value="100000">Di bawah Rp100.000</option><option value="300000">Di bawah Rp300.000</option></select>
+                <select class="catalog-sort" id="equipmentSort" aria-label="Urutkan peralatan"><option value="newest">Terbaru</option><option value="price-low">Harga terendah</option><option value="price-high">Harga tertinggi</option><option value="stock">Stok terbanyak</option></select>
+                <button class="catalog-filter active" data-filter="all">Semua</button>
+                <button class="catalog-filter" data-filter="Tenda">Tenda</button>
+                <button class="catalog-filter" data-filter="Peralatan Memasak">Masak</button>
+                <button class="catalog-filter" data-filter="Paket Glamping">Paket Glamping</button>
+                <button class="catalog-filter" data-filter="Kenyamanan Outdoor">Kenyamanan</button>
+                <button class="catalog-filter" data-filter="Aksesori Camping">Aksesori</button>
+            </div>
+            
+                 <div id="equipmentList" class="grid grid-3">
+                <div class="catalog-skeleton"></div><div class="catalog-skeleton"></div><div class="catalog-skeleton"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; overflow-y: auto;">
+        <div style="max-width: 600px; margin: 50px auto; background: white; border-radius: 8px; padding: 2rem;">
+            <h2 id="modalTitle" style="margin-bottom: 1.5rem;"></h2>
+            <div id="modalAlert"></div>
+            
+            <form id="bookingForm">
+                <input type="hidden" id="equipmentId">
+                <input type="hidden" id="dailyRate">
+                
+                <div class="form-group">
+                    <label class="form-label">Tanggal Mulai</label>
+                    <input type="date" class="form-control" id="startDate" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Tanggal Selesai</label>
+                    <input type="date" class="form-control" id="endDate" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Jumlah Unit</label>
+                    <input type="number" class="form-control" id="quantity" min="1" value="1" required>
+                </div>
+                
+                <div id="availabilityInfo" class="alert alert-info" style="display: none;"></div>
+                <div class="availability-calendar" id="availabilityCalendar"><strong>Ketersediaan</strong><span>Pilih tanggal untuk mengecek stok pada periode tersebut.</span></div>
+                
+                <div class="form-group">
+                    <label class="form-label">Nama Kontak</label>
+                    <input type="text" class="form-control" id="contactName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Email Kontak</label>
+                    <input type="email" class="form-control" id="contactEmail" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">No. Telepon</label>
+                    <input type="tel" class="form-control" id="contactPhone" required>
+                </div>
+                
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="hasInsurance">
+                        <span>Tambahkan Asuransi (5% dari total) - Refund 100% jika batal >3 hari, 50% jika <3 hari</span>
+                    </label>
+                </div>
+                
+                <div id="priceInfo" style="background: var(--light-color); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                    <p><strong>Ringkasan Reservasi</strong></p>
+                    <p id="bookingSummary" class="booking-summary">Pilih tanggal untuk melihat ringkasan.</p>
+                    <p id="priceDetail"></p>
+                </div>
+                
+                <div style="display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Booking Sekarang</button>
+                    <button type="button" class="btn btn-outline" onclick="closeModal()" style="flex: 1;">Batal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="assets/js/app.js?v=4"></script>
+    <script>
+        checkAuthStatus();
+        let availableStock = 0;
+        let equipmentItems = [];
+        const imageFallbacks = {
+            'Tenda Dome 4 Orang': 'assets/images/tenda-dome-4-orang.webp',
+            'Tenda Tunnel 6 Orang': 'assets/images/tenda-tunnel-6-orang.webp',
+            'Sleeping Bag Premium': 'assets/images/sleeping-bag-premium.webp',
+            'Kompor Portable': 'assets/images/kompor-portable.jpeg',
+            'Cooking Set Camping': 'assets/images/cooking-set-camping.jpeg',
+            'Paket Glamping Deluxe': 'assets/images/paket-glamping-deluxe.webp',
+            'Hammock Relax': 'assets/images/hammock-relax.jpeg',
+            'Matras Inflatable': 'assets/images/matras-inflatable.jpeg',
+            'Lampu Lentera LED': 'assets/images/lampu-lentera-led.jpeg',
+            'Meja Kursi Lipat': 'assets/images/meja-kursi-lipat.jpg',
+            'Cooler Box Portable': 'assets/images/cooler-box-portable.webp',
+        };
+        
+        async function loadEquipment() {
+            try {
+                equipmentItems = await apiCall('equipment.php');
+                renderEquipment('all');
+            } catch (error) {
+                document.getElementById('equipmentList').innerHTML = 
+                    `<p class="text-center alert alert-error">${error.message}</p>`;
+            }
+        }
+
+        function renderEquipment(filter = 'all') {
+                const search = document.getElementById('equipmentSearch').value.toLowerCase().trim();
+                const price = document.getElementById('priceFilter').value;
+                const sort = document.getElementById('equipmentSort').value;
+                const equipment = equipmentItems.filter(item => (filter === 'all' || item.category_name === filter) && (!search || `${item.name} ${item.description} ${item.category_name}`.toLowerCase().includes(search)) && (price === 'all' || Number(item.daily_rate) < Number(price))).sort((a, b) => sort === 'price-low' ? a.daily_rate - b.daily_rate : sort === 'price-high' ? b.daily_rate - a.daily_rate : sort === 'stock' ? b.stock_total - a.stock_total : b.id - a.id);
+                const container = document.getElementById('equipmentList');
+                
+                if (equipment.length === 0) {
+                    container.innerHTML = '<p class="text-center">Belum ada peralatan tersedia</p>';
+                    return;
+                }
+                
+                container.innerHTML = equipment.map(item => `
+                    <div class="card equipment-card">
+                        <div class="equipment-image-wrap">
+                            <img src="${item.image_url || imageFallbacks[item.name] || 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80'}" 
+                             onerror="this.onerror=null; this.src='${imageFallbacks[item.name] || 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80'}'"
+                             alt="${item.name}" class="card-img">
+                            <span class="equipment-category">${item.category_name || 'Camping'}</span>
+                            <span class="stock-badge ${item.stock_total === 0 ? 'sold-out' : item.stock_total < 5 ? 'limited' : ''}">${item.stock_total === 0 ? 'Habis' : item.stock_total < 5 ? 'Stok terbatas' : 'Tersedia'}</span>
+                        </div>
+                        <div class="card-body">
+                            <h3 class="card-title">${item.name}</h3>
+                            <p class="card-text">${item.description || 'Peralatan camping berkualitas'}</p>
+                            <p><strong>Kategori:</strong> ${item.category_name || '-'}</p>
+                            <p><strong>Stok:</strong> ${item.stock_total} unit</p>
+                            <p><strong>Tarif:</strong> ${formatCurrency(item.daily_rate)}/hari</p>
+                            <button class="btn btn-primary" style="width: 100%;" ${item.stock_total === 0 ? 'disabled' : ''} onclick="openBookingModal(${item.id}, '${item.name}', ${item.daily_rate})">
+                                ${item.stock_total === 0 ? 'Stok Habis' : 'Booking Sekarang'}
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+        }
+
+        document.querySelectorAll('.catalog-filter').forEach(button => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('.catalog-filter').forEach(item => item.classList.remove('active'));
+                button.classList.add('active');
+                renderEquipment(button.dataset.filter);
+            });
+        });
+        document.getElementById('equipmentSearch').addEventListener('input', () => renderEquipment(document.querySelector('.catalog-filter.active').dataset.filter));
+        document.getElementById('priceFilter').addEventListener('change', () => renderEquipment(document.querySelector('.catalog-filter.active').dataset.filter));
+        document.getElementById('equipmentSort').addEventListener('change', () => renderEquipment(document.querySelector('.catalog-filter.active').dataset.filter));
+        
+        async function fillContactData() {
+            const user = getUser();
+            if (user) {
+                document.getElementById('contactName').value = user.name || '';
+                document.getElementById('contactEmail').value = user.email || '';
+            }
+
+            try {
+                const profile = await apiCall('auth.php?action=profile');
+                document.getElementById('contactName').value = profile.name || '';
+                document.getElementById('contactEmail').value = profile.email || '';
+                document.getElementById('contactPhone').value = profile.phone || '';
+            } catch (error) {
+                // Local user data remains available if profile request fails.
+            }
+        }
+
+        async function openBookingModal(id, name, rate) {
+            if (!requireAuth()) return;
+            
+            document.getElementById('equipmentId').value = id;
+            document.getElementById('dailyRate').value = rate;
+            document.getElementById('modalTitle').textContent = `Booking: ${name}`;
+            document.getElementById('bookingModal').style.display = 'block';
+            await fillContactData();
+            
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('startDate').min = today;
+            document.getElementById('endDate').min = today;
+            
+            updatePrice();
+        }
+
+        function validateBookingDates() {
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+            const alert = document.getElementById('modalAlert');
+            if (start) document.getElementById('endDate').min = start;
+            if (start && end && end < start) {
+                alert.innerHTML = '<div class="alert alert-error">Tanggal selesai tidak boleh sebelum tanggal mulai.</div>';
+                return false;
+            }
+            if (alert.textContent.includes('Tanggal selesai tidak boleh')) alert.innerHTML = '';
+            return true;
+        }
+        
+        function closeModal() {
+            document.getElementById('bookingModal').style.display = 'none';
+            document.getElementById('bookingForm').reset();
+        }
+        
+        async function checkAvailability() {
+            const equipmentId = document.getElementById('equipmentId').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const quantity = document.getElementById('quantity').value;
+            
+            if (!startDate || !endDate) return;
+            
+            try {
+                const result = await apiCall(`equipment.php?check_availability=1&equipment_id=${equipmentId}&start_date=${startDate}&end_date=${endDate}`);
+                availableStock = result.available;
+                
+                const infoDiv = document.getElementById('availabilityInfo');
+                infoDiv.style.display = 'block';
+                
+                if (result.available >= quantity) {
+                    infoDiv.className = 'alert alert-success';
+                    infoDiv.textContent = `✓ Tersedia ${result.available} unit untuk tanggal yang dipilih`;
+                } else {
+                    infoDiv.className = 'alert alert-error';
+                    infoDiv.textContent = `✗ Hanya tersedia ${result.available} unit untuk tanggal yang dipilih`;
+                }
+                document.getElementById('availabilityCalendar').innerHTML = `<strong>${result.available > 0 ? 'Slot masih tersedia' : 'Belum tersedia'}</strong><span>${result.available} dari ${result.total} unit tersedia pada periode ini.</span>`;
+            } catch (error) {
+                console.error(error);
+            }
+        }
+        
+        function updatePrice() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const quantity = document.getElementById('quantity').value;
+            const dailyRate = document.getElementById('dailyRate').value;
+            const hasInsurance = document.getElementById('hasInsurance').checked;
+            
+            if (!startDate || !endDate || !quantity) return;
+            
+            const days = calculateDays(startDate, endDate);
+            const subtotal = dailyRate * quantity * days;
+            const insurance = hasInsurance ? subtotal * 0.05 : 0;
+            const total = subtotal + insurance;
+            
+             document.getElementById('priceDetail').innerHTML = `
+                <small>Tarif: ${formatCurrency(dailyRate)} x ${quantity} unit x ${days} hari = ${formatCurrency(subtotal)}</small><br>
+                ${hasInsurance ? `<small>Asuransi: ${formatCurrency(insurance)}</small><br>` : ''}
+                <strong>Total: ${formatCurrency(total)}</strong>
+            `;
+            document.getElementById('bookingSummary').textContent = `${days} hari · ${quantity} unit · ${hasInsurance ? 'dengan asuransi' : 'tanpa asuransi'}`;
+            
+            checkAvailability();
+        }
+        
+        document.getElementById('startDate').addEventListener('change', updatePrice);
+        document.getElementById('startDate').addEventListener('change', validateBookingDates);
+        document.getElementById('endDate').addEventListener('change', () => { validateBookingDates(); updatePrice(); });
+        document.getElementById('quantity').addEventListener('input', updatePrice);
+        document.getElementById('hasInsurance').addEventListener('change', updatePrice);
+        
+        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!validateBookingDates()) return;
+            
+            const quantity = parseInt(document.getElementById('quantity').value);
+            if (availableStock < quantity) {
+                document.getElementById('modalAlert').innerHTML = 
+                    '<div class="alert alert-error">Stok tidak mencukupi untuk jumlah yang diminta</div>';
+                return;
+            }
+            
+            const formData = {
+                equipment_id: document.getElementById('equipmentId').value,
+                start_date: document.getElementById('startDate').value,
+                end_date: document.getElementById('endDate').value,
+                quantity: quantity,
+                contact_name: document.getElementById('contactName').value,
+                contact_email: document.getElementById('contactEmail').value,
+                contact_phone: document.getElementById('contactPhone').value,
+                has_insurance: document.getElementById('hasInsurance').checked
+            };
+            
+            try {
+                const result = await apiCall('bookings.php', 'POST', formData);
+                
+                 document.getElementById('modalAlert').innerHTML = 
+                     `<div class="alert alert-success">
+                         <strong>Booking Berhasil!</strong><br>
+                         Kode Booking: <strong>${result.booking_code}</strong><br>
+                         Total Biaya: ${formatCurrency(result.total_price + result.insurance_fee)}<br>
+                         <small>Status: menunggu konfirmasi admin.</small><br>
+                         <button type="button" class="btn btn-outline invoice-button" onclick="printInvoice('${result.booking_code}', '${document.getElementById('modalTitle').textContent.replace(/'/g, "\\'")}', '${result.total_price + result.insurance_fee}')">Cetak invoice</button>
+                     </div>`;
+                
+                setTimeout(() => {
+                    closeModal();
+                    window.location.href = 'profile.html';
+                }, 3000);
+            } catch (error) {
+                document.getElementById('modalAlert').innerHTML = 
+                    `<div class="alert alert-error">${error.message}</div>`;
+            }
+        });
+
+        function printInvoice(code, item, total) {
+            const invoice = window.open('', '_blank', 'width=720,height=720');
+            invoice.document.write(`<!doctype html><html lang="id"><head><title>Invoice ${code}</title><style>body{font:16px Arial;padding:40px;color:#172452}h1{color:#5369b8}.line{border-top:1px solid #ccd6ea;margin:24px 0;padding-top:16px}.total{font-size:24px;font-weight:bold}</style></head><body><h1>Glamping Paradise</h1><p>Invoice reservasi peralatan camping</p><div class="line"><strong>Kode booking:</strong> ${code}<br><strong>Item:</strong> ${item}</div><p class="total">Total: ${formatCurrency(Number(total))}</p><p>Status: Menunggu konfirmasi admin</p><p>Terima kasih telah memilih Glamping Paradise.</p><script>window.print();<\/script></body></html>`);
+            invoice.document.close();
+        }
+        
+        loadEquipment();
+    </script>
+</body>
+</html>

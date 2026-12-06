@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Logs - Admin</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Admin Dashboard</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="users.html">Users</a></li>
+                <li><a href="bookings.html">Booking</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+                <li><a href="logs.html">Logs</a></li>
+                <li><a href="#" onclick="logout()" class="btn btn-danger">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container">
+            <h2 class="section-title">Staff Activity Logs</h2>
+            
+            <div id="logsList">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </section>
+
+    <script src="../assets/js/app.js"></script>
+    <script>
+        if (!requireAuth()) window.location.href = '../login.html';
+        if (!requireRole('admin')) window.location.href = '../index.html';
+        
+        async function loadLogs() {
+            try {
+                const logs = await apiCall('dashboard.php?action=logs');
+                const container = document.getElementById('logsList');
+                
+                if (logs.length === 0) {
+                    container.innerHTML = '<p class="text-center">Belum ada log</p>';
+                    return;
+                }
+                
+                container.innerHTML = `
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Waktu</th>
+                                <th>Staff</th>
+                                <th>Aksi</th>
+                                <th>Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${logs.map(log => `
+                                <tr>
+                                    <td>${formatDate(log.created_at)}</td>
+                                    <td>${log.staff_name}<br><small>${log.staff_email}</small></td>
+                                    <td><span class="badge badge-info">${log.action}</span></td>
+                                    <td>${log.details}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+        
+        loadLogs();
+    </script>
+</body>
+</html>

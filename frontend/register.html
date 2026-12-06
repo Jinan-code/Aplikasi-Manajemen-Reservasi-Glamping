@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar - Glamping Paradise</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="loader"></div>
+        <div class="loading-text">Loading...</div>
+    </div>
+    <div id="scrollProgress"></div>
+    <div id="particles"></div>
+    <button id="darkModeToggle" data-tooltip="Toggle Dark Mode">🌙</button>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Glamping Paradise</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Beranda</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container" style="max-width: 500px;">
+            <div class="card">
+                <div class="card-body p-2">
+                    <h2 class="text-center mb-2">Daftar Akun</h2>
+                    
+                    <div id="alertContainer"></div>
+                    
+                    <form id="registerForm">
+                        <div class="form-group">
+                            <label class="form-label">Nama Lengkap</label>
+                            <input type="text" class="form-control" id="name" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">No. Telepon</label>
+                            <input type="tel" class="form-control" id="phone" placeholder="08123456789">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" required minlength="6">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Konfirmasi Password</label>
+                            <input type="password" class="form-control" id="confirmPassword" required minlength="6">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Daftar</button>
+                    </form>
+                    
+                    <p class="text-center mt-2">
+                        Sudah punya akun? <a href="login.html">Login di sini</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const alertContainer = document.getElementById('alertContainer');
+            
+            if (password !== confirmPassword) {
+                alertContainer.innerHTML = '<div class="alert alert-error">Password tidak cocok</div>';
+                return;
+            }
+            
+            try {
+                const result = await apiCall('auth.php?action=register', 'POST', {
+                    name, email, phone, password
+                });
+                
+                setAuth(result.token, result.user);
+                
+                alertContainer.innerHTML = '<div class="alert alert-success">Registrasi berhasil! Mengalihkan...</div>';
+                
+                setTimeout(() => {
+                    window.location.href = 'profile.html';
+                }, 1000);
+            } catch (error) {
+                alertContainer.innerHTML = `<div class="alert alert-error">${error.message}</div>`;
+            }
+        });
+    </script>
+</body>
+</html>

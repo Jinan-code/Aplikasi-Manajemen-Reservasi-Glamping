@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil - Glamping Paradise</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="loader"></div>
+        <div class="loading-text">Loading...</div>
+    </div>
+    <div id="scrollProgress"></div>
+    <div id="particles"></div>
+    <button id="darkModeToggle" data-tooltip="Toggle Dark Mode">🌙</button>
+    <button id="backToTop" data-tooltip="Back to Top">↑</button>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Glamping Paradise</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Beranda</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+                <li><a href="profile.html" class="btn btn-outline">Profil</a></li>
+                <li><a href="#" onclick="logout()" class="btn btn-danger">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container">
+            <h2 class="section-title">Profil Saya</h2>
+            
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3 class="mb-1">Informasi Akun</h3>
+                        <div id="profileInfo">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3 class="mb-1">Edit Profil</h3>
+                        <div id="editAlert"></div>
+                        <form id="editForm">
+                            <div class="form-group">
+                                <label class="form-label">Nama</label>
+                                <input type="text" class="form-control" id="editName">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">No. Telepon</label>
+                                <input type="tel" class="form-control" id="editPhone">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body p-2">
+                    <h3 class="mb-1">Notifikasi</h3>
+                    <div id="notifList"><div class="spinner"></div></div>
+                </div>
+            </div>
+            
+            <div class="booking-history-heading"><h3 class="mt-2 mb-1">Riwayat Booking</h3><select id="bookingStatusFilter" class="form-select"><option value="all">Semua status</option><option value="pending">Menunggu</option><option value="confirmed">Dikonfirmasi</option><option value="completed">Selesai</option><option value="cancelled">Dibatalkan</option></select></div>
+            <div id="bookingsList">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </section>
+
+    <script src="assets/js/app.js?v=4"></script>
+    <script>
+        if (!requireAuth()) {
+            window.location.href = 'login.html';
+        }
+        
+        async function loadProfile() {
+            try {
+                const profile = await apiCall('auth.php?action=profile');
+                
+                document.getElementById('profileInfo').innerHTML = `
+                    <p><strong>Nama:</strong> ${profile.name}</p>
+                    <p><strong>Email:</strong> ${profile.email}</p>
+                    <p><strong>Telepon:</strong> ${profile.phone || '-'}</p>
+                    <p><strong>Role:</strong> ${profile.role}</p>
+                    <p><strong>Bergabung:</strong> ${formatDate(profile.created_at)}</p>
+                `;
+                
+                document.getElementById('editName').value = profile.name;
+                document.getElementById('editPhone').value = profile.phone || '';
+            } catch (error) {
+                document.getElementById('profileInfo').innerHTML = 
+                    `<p class="alert alert-error">${error.message}</p>`;
+            }
+        }
+        
+        let bookingHistory = [];
+        function esc(v){ return (v==null?'':String(v)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+        async function loadBookings() {
+            try {
+                bookingHistory = await apiCall('bookings.php?action=my-bookings');
+                renderBookings();
+            } catch (error) {
+                document.getElementById('bookingsList').innerHTML = 
+                    `<p class="alert alert-error">${error.message}</p>`;
+            }
+        }
+
+        async function loadNotifications() {
+            try {
+                const notifs = await apiCall('bookings.php?action=notifications');
+                const el = document.getElementById('notifList');
+                if (!notifs.length) { el.innerHTML = '<p class="text-center">Belum ada notifikasi</p>'; return; }
+                el.innerHTML = notifs.map(n => `<div class="alert alert-info" style="margin-bottom:.5rem;"><strong>${esc(n.type)}</strong> <small>${formatDate(n.sent_at)}</small><br>${esc(n.message)}</div>`).join('');
+            } catch (e) {
+                document.getElementById('notifList').innerHTML = `<p class="alert alert-error">${e.message}</p>`;
+            }
+        }
+
+        function renderBookings() {
+                const filter = document.getElementById('bookingStatusFilter').value;
+                const bookings = bookingHistory.filter(booking => filter === 'all' || booking.status === filter);
+                const container = document.getElementById('bookingsList');
+                
+                if (bookings.length === 0) {
+                    container.innerHTML = '<p class="text-center">Belum ada riwayat booking</p>';
+                    return;
+                }
+                
+                const statusBadge = {
+                    'pending': '<span class="badge badge-warning">Menunggu</span>',
+                    'confirmed': '<span class="badge badge-success">Dikonfirmasi</span>',
+                    'cancelled': '<span class="badge badge-danger">Dibatalkan</span>',
+                    'completed': '<span class="badge badge-info">Selesai</span>'
+                };
+                
+                container.innerHTML = `
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Kode</th>
+                                <th>Peralatan</th>
+                                <th>Tanggal</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${bookings.map(b => `
+                                <tr>
+                                    <td>${b.booking_code}</td>
+                                    <td>${b.equipment_name}</td>
+                                    <td>${formatDate(b.start_date)} - ${formatDate(b.end_date)}</td>
+                                    <td>${formatCurrency(parseFloat(b.total_price) + parseFloat(b.insurance_fee))}</td>
+                                    <td>${statusBadge[b.status]}</td>
+                                    <td>
+                                        ${b.status === 'confirmed' && !b.cancellation_status ? 
+                                            `<button class="btn btn-danger" onclick="requestCancellation(${b.id})">Batalkan</button>` : 
+                                            b.cancellation_status ? `<span class="badge badge-warning">${b.cancellation_status}</span>` : '-'
+                                        }
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+        }
+        
+        document.getElementById('editForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('editName').value;
+            const phone = document.getElementById('editPhone').value;
+            const alertContainer = document.getElementById('editAlert');
+            
+            try {
+                await apiCall('auth.php?action=profile', 'PUT', { name, phone });
+                (typeof showToast === 'function' ? showToast : showAlert)('Profil berhasil diperbarui', 'success');
+                loadProfile();
+            } catch (error) {
+                alertContainer.innerHTML = `<div class="alert alert-error">${error.message}</div>`;
+            }
+        });
+        
+        async function requestCancellation(bookingId) {
+            const reason = prompt('Alasan pembatalan:');
+            if (!reason) return;
+            
+            try {
+                const result = await apiCall('bookings.php?action=cancel', 'POST', {
+                    booking_id: bookingId,
+                    reason: reason
+                });
+                
+                (typeof showToast === 'function' ? showToast : showAlert)(`Pembatalan terkirim. Refund ${formatCurrency(result.refund_amount)} (${result.refund_percentage}%)`, 'success');
+                loadBookings();
+            } catch (error) {
+                (typeof showToast === 'function' ? showToast : showAlert)(error.message, 'error');
+            }
+        }
+
+        document.getElementById('bookingStatusFilter').addEventListener('change', renderBookings);
+        loadProfile();
+        loadBookings();
+        loadNotifications();
+    </script>
+</body>
+</html>

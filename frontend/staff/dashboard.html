@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Staff - Glamping Paradise</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Staff Dashboard</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="bookings.html">Booking</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+                <li><a href="#" onclick="logout()" class="btn btn-danger">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container">
+            <h2 class="section-title">Dashboard Staff</h2>
+            
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3>Booking Hari Ini</h3>
+                        <h1 id="todayBookings" style="color: var(--primary-color); font-size: 3rem;">0</h1>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3>Pembatalan Menunggu</h3>
+                        <h1 id="pendingCancellations" style="color: var(--danger-color); font-size: 3rem;">0</h1>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3>Total Booking Bulan Ini</h3>
+                        <h1 id="monthlyBookings" style="color: var(--primary-color); font-size: 3rem;">0</h1>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3>Pendapatan Bulan Ini</h3>
+                        <h1 id="monthlyRevenue" style="color: var(--primary-color); font-size: 2rem;">Rp 0</h1>
+                    </div>
+                </div>
+            </div>
+            
+            <h3 class="mt-2 mb-1">Booking Hari Ini</h3>
+            <div id="todayBookingsList">
+                <div class="spinner"></div>
+            </div>
+            
+            <h3 class="mt-2 mb-1">Permintaan Pembatalan</h3>
+            <div id="cancellationsList">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </section>
+
+    <script src="../assets/js/app.js"></script>
+    <script>
+        if (!requireAuth()) window.location.href = '../login.html';
+        if (!requireRole('staff', 'admin')) window.location.href = '../index.html';
+        
+        async function loadDashboard() {
+            try {
+                const stats = await apiCall('dashboard.php?action=stats');
+                
+                document.getElementById('todayBookings').textContent = stats.today_bookings;
+                document.getElementById('pendingCancellations').textContent = stats.pending_cancellations;
+                document.getElementById('monthlyBookings').textContent = stats.total_bookings || 0;
+                document.getElementById('monthlyRevenue').textContent = formatCurrency(stats.revenue || 0);
+                
+                // Today's bookings
+                const today = await apiCall('bookings.php?action=today');
+                const todayContainer = document.getElementById('todayBookingsList');
+                
+                if (today.length === 0) {
+                    todayContainer.innerHTML = '<p class="text-center">Tidak ada booking hari ini</p>';
+                } else {
+                    todayContainer.innerHTML = `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Kode</th>
+                                    <th>User</th>
+                                    <th>Peralatan</th>
+                                    <th>Jumlah</th>
+                                    <th>Tanggal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${today.map(b => `
+                                    <tr>
+                                        <td>${b.booking_code}</td>
+                                        <td>${b.user_name}</td>
+                                        <td>${b.equipment_name}</td>
+                                        <td>${b.quantity} unit</td>
+                                        <td>${formatDate(b.start_date)} - ${formatDate(b.end_date)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                }
+                
+                // Pending cancellations
+                const cancellations = await apiCall('bookings.php?action=pending-cancellations');
+                const cancelContainer = document.getElementById('cancellationsList');
+                
+                if (cancellations.length === 0) {
+                    cancelContainer.innerHTML = '<p class="text-center">Tidak ada permintaan pembatalan</p>';
+                } else {
+                    cancelContainer.innerHTML = `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Kode Booking</th>
+                                    <th>User</th>
+                                    <th>Peralatan</th>
+                                    <th>Alasan</th>
+                                    <th>Refund</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${cancellations.map(c => `
+                                    <tr>
+                                        <td>${c.booking_code}</td>
+                                        <td>${c.user_name}</td>
+                                        <td>${c.equipment_name}</td>
+                                        <td>${c.reason}</td>
+                                        <td>${formatCurrency(c.refund_amount)} (${c.refund_percentage}%)</td>
+                                        <td>
+                                            <button class="btn btn-primary" onclick="processCancellation(${c.id}, 'approved')">Terima</button>
+                                            <button class="btn btn-danger" onclick="processCancellation(${c.id}, 'rejected')">Tolak</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                }
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+        
+        async function processCancellation(cancellationId, status) {
+            const notes = prompt('Catatan admin (opsional):');
+            
+            try {
+                await apiCall('bookings.php?action=process-cancellation', 'POST', {
+                    cancellation_id: cancellationId,
+                    status: status,
+                    admin_notes: notes || ''
+                });
+                
+                alert(`Pembatalan ${status === 'approved' ? 'disetujui' : 'ditolak'}`);
+                loadDashboard();
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+        
+        loadDashboard();
+    </script>
+</body>
+</html>

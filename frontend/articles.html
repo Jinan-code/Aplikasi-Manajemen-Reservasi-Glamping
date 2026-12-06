@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artikel - Glamping Paradise</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="loader"></div>
+        <div class="loading-text">Loading...</div>
+    </div>
+    <div id="scrollProgress"></div>
+    <div id="particles"></div>
+    <button id="darkModeToggle" data-tooltip="Toggle Dark Mode">🌙</button>
+    <button id="backToTop" data-tooltip="Back to Top">↑</button>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Glamping Paradise</h2>
+            </div>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html">Beranda</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+                <li><a href="check-booking.html">Cek Booking</a></li>
+                <li id="authButtons">
+                    <a href="login.html" class="btn btn-outline">Login</a>
+                </li>
+                <li id="userMenu" style="display: none;">
+                    <a href="profile.html" class="btn btn-outline">Profil</a>
+                    <a href="#" onclick="logout()" class="btn btn-danger">Logout</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container">
+            <div class="article-hero-heading">
+                <div><span class="eyebrow">Field notes</span><h1 class="section-title">Cerita, tips,<br><em>dan inspirasi.</em></h1></div>
+                <p>Panduan praktis untuk memilih perlengkapan, menyiapkan perjalanan, dan menikmati alam dengan lebih nyaman.</p>
+            </div>
+            
+            <div id="articlesList" class="grid grid-2">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </section>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        checkAuthStatus();
+        
+        function articleImage(slug) {
+            const images = {
+                'tips-memilih-tenda-untuk-pemula': 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80',
+                'checklist-alat-camping-lengkap': 'https://images.unsplash.com/photo-1475483768296-6163e08872a1?auto=format&fit=crop&w=900&q=80',
+                'glamping-minimalis-budget': 'https://images.unsplash.com/photo-1520984032042-162d526883e0?auto=format&fit=crop&w=900&q=80'
+            };
+            return images[slug] || images['tips-memilih-tenda-untuk-pemula'];
+        }
+
+        async function loadArticles() {
+            try {
+                const articles = await apiCall('articles.php?published=1');
+                const container = document.getElementById('articlesList');
+                
+                if (articles.length === 0) {
+                    container.innerHTML = '<p class="text-center">Belum ada artikel</p>';
+                    return;
+                }
+                
+                container.innerHTML = articles.map(article => `
+                    <article class="card article-card">
+                        <img src="${article.image_url || articleImage(article.slug)}" onerror="this.onerror=null;this.src=articleImage('${article.slug}')" 
+                             alt="${article.title}" class="card-img">
+                        <div class="card-body">
+                            <h3 class="card-title">${article.title}</h3>
+                            <p class="article-excerpt">${article.content.replace(/\n/g, ' ').substring(0, 155)}...</p>
+                            <div class="article-meta"><span>${article.author_name || 'Admin'}</span><span>${formatDate(article.created_at)}</span></div>
+                            <a href="article-detail.html?slug=${article.slug}" class="article-read-link">Baca artikel <span>↗</span></a>
+                        </div>
+                    </article>
+                `).join('');
+            } catch (error) {
+                document.getElementById('articlesList').innerHTML = 
+                    `<p class="text-center alert alert-error">${error.message}</p>`;
+            }
+        }
+        
+        loadArticles();
+    </script>
+</body>
+</html>

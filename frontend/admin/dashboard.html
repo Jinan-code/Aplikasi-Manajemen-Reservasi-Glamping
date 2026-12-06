@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Glamping Paradise</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏕️ Admin Dashboard</h2>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="users.html">Users</a></li>
+                <li><a href="bookings.html">Booking</a></li>
+                <li><a href="equipment.html">Peralatan</a></li>
+                <li><a href="articles.html">Artikel</a></li>
+                <li><a href="logs.html">Logs</a></li>
+                <li><a href="#" onclick="logout()" class="btn btn-danger">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="p-2">
+        <div class="container">
+            <h2 class="section-title">Dashboard Admin</h2>
+            
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3>Booking Hari Ini</h3>
+                        <h1 id="todayBookings" style="color: var(--primary-color); font-size: 3rem;">0</h1>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3>Pembatalan Menunggu</h3>
+                        <h1 id="pendingCancellations" style="color: var(--danger-color); font-size: 3rem;">0</h1>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3>Total Booking Bulan Ini</h3>
+                        <h1 id="monthlyBookings" style="color: var(--primary-color); font-size: 3rem;">0</h1>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body p-2">
+                        <h3>Pendapatan Bulan Ini</h3>
+                        <h1 id="monthlyRevenue" style="color: var(--primary-color); font-size: 2rem;">Rp 0</h1>
+                    </div>
+                </div>
+            </div>
+            
+            <h3 class="mt-2 mb-1">Grafik Pendapatan 6 Bulan Terakhir</h3>
+            <div class="card">
+                <div class="card-body p-2">
+                     <div id="revenueChart" class="revenue-chart"></div>
+                </div>
+            </div>
+            
+            <h3 class="mt-2 mb-1">Peralatan Paling Populer</h3>
+            <div id="equipmentUsage">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </section>
+
+    <script src="../assets/js/app.js"></script>
+    <script>
+        if (!requireAuth()) window.location.href = '../login.html';
+        if (!requireRole('admin')) window.location.href = '../index.html';
+        
+        async function loadDashboard() {
+            try {
+                const stats = await apiCall('dashboard.php?action=stats');
+                
+                document.getElementById('todayBookings').textContent = stats.today_bookings;
+                document.getElementById('pendingCancellations').textContent = stats.pending_cancellations;
+                document.getElementById('monthlyBookings').textContent = stats.total_bookings || 0;
+                document.getElementById('monthlyRevenue').textContent = formatCurrency(stats.revenue || 0);
+                
+                // Equipment usage
+                const equipmentContainer = document.getElementById('equipmentUsage');
+                if (stats.equipment_usage && stats.equipment_usage.length > 0) {
+                    equipmentContainer.innerHTML = `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Peralatan</th>
+                                    <th>Jumlah Booking</th>
+                                    <th>Total Unit Disewa</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${stats.equipment_usage.map(e => `
+                                    <tr>
+                                        <td>${e.name}</td>
+                                        <td>${e.booking_count}</td>
+                                        <td>${e.total_quantity} unit</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                } else {
+                    equipmentContainer.innerHTML = '<p class="text-center">Belum ada data</p>';
+                }
+                
+                // Simple chart using div bars
+                if (stats.monthly_revenue && stats.monthly_revenue.length > 0) {
+                    const maxRevenue = Math.max(...stats.monthly_revenue.map(m => parseFloat(m.revenue)));
+                    const chartContainer = document.getElementById('revenueChart');
+                    chartContainer.style.height = 'auto';
+                    chartContainer.innerHTML = stats.monthly_revenue.map(m => {
+                        const percentage = (parseFloat(m.revenue) / maxRevenue) * 100;
+                        return `
+                            <div style="margin-bottom: 1rem;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+                                    <strong>${m.month}</strong>
+                                    <span>${formatCurrency(m.revenue)} (${m.bookings} booking)</span>
+                                </div>
+                                <div style="background: var(--light-color); height: 30px; border-radius: 5px; overflow: hidden;">
+                                    <div style="background: var(--primary-color); height: 100%; width: ${percentage}%; transition: width 0.5s;"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+        
+        loadDashboard();
+    </script>
+</body>
+</html>
