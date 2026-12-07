@@ -37,57 +37,62 @@
         if (!requireAuth()) window.location.href = '../login.html';
         if (!requireRole('staff', 'admin')) window.location.href = '../index.html';
         
-        async function loadBookings() {
-            try {
-                const bookings = await apiCall('bookings.php?action=all');
-                const container = document.getElementById('bookingsList');
-                
-                if (bookings.length === 0) {
-                    container.innerHTML = '<p class="text-center">Belum ada booking</p>';
-                    return;
-                }
-                
-                const statusBadge = {
-                    'pending': '<span class="badge badge-warning">Menunggu</span>',
-                    'confirmed': '<span class="badge badge-success">Dikonfirmasi</span>',
-                    'cancelled': '<span class="badge badge-danger">Dibatalkan</span>',
-                    'completed': '<span class="badge badge-info">Selesai</span>'
-                };
-                
-                container.innerHTML = `
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>Kode</th>
-                                <th>User</th>
-                                <th>Peralatan</th>
-                                <th>Tanggal</th>
-                                <th>Total</th>
-                                <th>Status</th>
-                                 <th>Asuransi</th>
-                                 <th>Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${bookings.map(b => `
-                                <tr>
-                                    <td>${b.booking_code}</td>
-                                    <td>${b.user_name}<br><small>${b.user_email}</small></td>
-                                    <td>${b.equipment_name}<br><small>${b.quantity} unit</small></td>
-                                    <td>${formatDate(b.start_date)}<br>- ${formatDate(b.end_date)}</td>
-                                    <td>${formatCurrency(parseFloat(b.total_price) + parseFloat(b.insurance_fee))}</td>
-                                    <td>${statusBadge[b.status]}</td>
-                                     <td>${b.has_insurance ? '✓' : '-'}</td>
-                                     <td>${b.status === 'pending' ? `<button class="btn btn-primary" onclick="confirmBooking(${b.id})">Konfirmasi</button>` : ''} ${b.status === 'confirmed' || b.status === 'completed' ? `<button class="btn btn-outline" onclick="recordCondition(${b.id})">Kondisi alat</button>` : ''} ${b.payment_status !== 'paid' && b.status !== 'cancelled' ? `<button class="btn btn-success" onclick="markPaid(${b.id})">Tandai Lunas</button>` : ''}</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                `;
-            } catch (error) {
-                alert(error.message);
-            }
+let refreshInterval = null;
+async function loadBookings() {
+    try {
+        const bookings = await apiCall('bookings.php?action=all');
+        const container = document.getElementById('bookingsList');
+        
+        if (bookings.length === 0) {
+            container.innerHTML = '<p class="text-center">Belum ada booking</p>';
+            return;
         }
+        
+        const statusBadge = {
+            'pending': '<span class="badge badge-warning">Menunggu</span>',
+            'confirmed': '<span class="badge badge-success">Dikonfirmasi</span>',
+            'cancelled': '<span class="badge badge-danger">Dibatalkan</span>',
+            'completed': '<span class="badge badge-info">Selesai</span>'
+        };
+        
+        container.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <small style="color:#666;">Auto-sync setiap 15 detik</small>
+                <button class="btn btn-outline" onclick="loadBookings()">Refresh</button>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Kode</th>
+                        <th>User</th>
+                        <th>Peralatan</th>
+                        <th>Tanggal</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                         <th>Asuransi</th>
+                         <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${bookings.map(b => `
+                        <tr>
+                            <td>${b.booking_code}</td>
+                            <td>${b.user_name}<br><small>${b.user_email}</small></td>
+                            <td>${b.equipment_name}<br><small>${b.quantity} unit</small></td>
+                            <td>${formatDate(b.start_date)}<br>- ${formatDate(b.end_date)}</td>
+                            <td>${formatCurrency(parseFloat(b.total_price) + parseFloat(b.insurance_fee))}</td>
+                            <td>${statusBadge[b.status]}</td>
+                             <td>${b.has_insurance ? '✓' : '-'}</td>
+                             <td>${b.status === 'pending' ? `<button class="btn btn-primary" onclick="confirmBooking(${b.id})">Konfirmasi</button>` : ''} ${b.status === 'confirmed' || b.status === 'completed' ? `<button class="btn btn-outline" onclick="recordCondition(${b.id})">Kondisi alat</button>` : ''} ${b.payment_status !== 'paid' && b.status !== 'cancelled' ? `<button class="btn btn-success" onclick="markPaid(${b.id})">Tandai Lunas</button>` : ''}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    } catch (error) {
+        alert(error.message);
+    }
+}
 
         async function confirmBooking(id) {
             try {
@@ -117,7 +122,8 @@
             } catch (error) { showToast(error.message, 'error'); }
         }
         
-        loadBookings();
+loadBookings();
+        setInterval(loadBookings, 15000);
     </script>
 </body>
 </html>

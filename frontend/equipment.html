@@ -134,7 +134,7 @@
         </div>
     </div>
 
-    <script src="assets/js/app.js?v=4"></script>
+    <script src="assets/js/app.js?v=5"></script>
     <script>
         checkAuthStatus();
         let availableStock = 0;
@@ -260,33 +260,51 @@
             document.getElementById('bookingForm').reset();
         }
         
-        async function checkAvailability() {
-            const equipmentId = document.getElementById('equipmentId').value;
-            const startDate = document.getElementById('startDate').value;
-            const endDate = document.getElementById('endDate').value;
-            const quantity = document.getElementById('quantity').value;
-            
-            if (!startDate || !endDate) return;
-            
-            try {
-                const result = await apiCall(`equipment.php?check_availability=1&equipment_id=${equipmentId}&start_date=${startDate}&end_date=${endDate}`);
-                availableStock = result.available;
-                
-                const infoDiv = document.getElementById('availabilityInfo');
-                infoDiv.style.display = 'block';
-                
-                if (result.available >= quantity) {
-                    infoDiv.className = 'alert alert-success';
-                    infoDiv.textContent = `✓ Tersedia ${result.available} unit untuk tanggal yang dipilih`;
-                } else {
-                    infoDiv.className = 'alert alert-error';
-                    infoDiv.textContent = `✗ Hanya tersedia ${result.available} unit untuk tanggal yang dipilih`;
-                }
-                document.getElementById('availabilityCalendar').innerHTML = `<strong>${result.available > 0 ? 'Slot masih tersedia' : 'Belum tersedia'}</strong><span>${result.available} dari ${result.total} unit tersedia pada periode ini.</span>`;
-            } catch (error) {
-                console.error(error);
-            }
+async function checkAvailability() {
+    const equipmentId = document.getElementById('equipmentId').value;
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    const quantity = document.getElementById('quantity').value;
+    
+    if (!startDate || !endDate) return;
+    if (!equipmentId) {
+        console.error('equipmentId kosong');
+        return;
+    }
+    
+    const url = `equipment.php?check_availability=1&equipment_id=${equipmentId}&start_date=${startDate}&end_date=${endDate}`;
+    console.log('Fetching URL:', url);
+    
+    try {
+        const result = await apiCall(url);
+        console.log('checkAvailability result:', result);
+        
+        if (!result || (result.available === undefined && result.available !== 0)) {
+            console.error('Response tidak valid:', result);
+            return;
         }
+        
+        availableStock = result.available;
+        
+        const infoDiv = document.getElementById('availabilityInfo');
+        infoDiv.style.display = 'block';
+        
+        const availNum = Number(result.available);
+        const totalNum = Number(result.total);
+        const qtyNum = Number(quantity) || 1;
+        
+        if (availNum >= qtyNum) {
+            infoDiv.className = 'alert alert-success';
+            infoDiv.textContent = `✓ Tersedia ${availNum} unit untuk tanggal yang dipilih`;
+        } else {
+            infoDiv.className = 'alert alert-error';
+            infoDiv.textContent = `✗ Hanya tersedia ${availNum} unit untuk tanggal yang dipilih`;
+        }
+        document.getElementById('availabilityCalendar').innerHTML = `<strong>${availNum > 0 ? 'Slot masih tersedia' : 'Belum tersedia'}</strong><span>${availNum} dari ${totalNum} unit tersedia pada periode ini.</span>`;
+    } catch (error) {
+        console.error('checkAvailability error:', error);
+    }
+}
         
         function updatePrice() {
             const startDate = document.getElementById('startDate').value;
@@ -354,7 +372,7 @@
                 
                 setTimeout(() => {
                     closeModal();
-                    window.location.href = 'profile.html';
+                    window.location.href = 'index.html';
                 }, 3000);
             } catch (error) {
                 document.getElementById('modalAlert').innerHTML = 

@@ -197,7 +197,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         FROM bookings b
         JOIN equipment e ON b.equipment_id = e.id
         JOIN users u ON b.user_id = u.id
-        WHERE b.start_date = ? AND b.status = 'confirmed'
+        WHERE DATE(b.created_at) = ? AND b.status IN ('pending', 'confirmed')
     ");
     $stmt->execute([$today]);
     $bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -310,6 +310,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['action']) && $_GET['ac
     if ($data['status'] === 'approved') {
         $stmt = $conn->prepare("UPDATE bookings SET status = 'cancelled', payment_status = 'refunded' WHERE id = ?");
         $stmt->execute([$cancellation['booking_id']]);
+    }
+    
+    // Notify user
+    $stmt = $conn->prepare("SELECT user_id, booking_code, contact_email FROM bookings WHERE id = ?");
+    $stmt->execute([$cancellation['booking_id']]);
+    $b = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($b) {
+        $msg = $data['status'] === 'approved' 
+            ? "Pembatalan booking {$b['booking_code']} disetujui" 
+            : "Pembatalan booking {$b['booking_code']} ditolak";
+        notifyUser($conn, $b['user_id'], $cancellation['booking_id'], 'CANCELLATION_' . strtoupper($data['status']), $msg, $b['contact_email']);
     }
     
     // Log action

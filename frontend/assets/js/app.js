@@ -27,7 +27,10 @@ function setAuth(token, user) {
 function logout() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    window.location.href = 'index.html';
+    const p = window.location.pathname;
+    const idx = p.indexOf('/frontend/');
+    const root = idx >= 0 ? p.substring(0, idx) : '';
+    window.location.href = root + '/frontend/index.html';
 }
 
 // Check auth status
@@ -59,7 +62,7 @@ function requireRole(...roles) {
     const user = getUser();
     if (!user || !roles.includes(user.role)) {
         alert('Akses ditolak');
-        window.location.href = 'index.html';
+    window.location.href = '../index.html';
         return false;
     }
     return true;

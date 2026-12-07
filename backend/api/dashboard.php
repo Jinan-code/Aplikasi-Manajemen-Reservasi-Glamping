@@ -26,8 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
     $stmt = $conn->prepare("
         SELECT COUNT(*) as today_bookings
         FROM bookings
-        WHERE DATE(start_date) = ?
-          AND status = 'confirmed'
+        WHERE DATE(created_at) = ?
+          AND status IN ('pending', 'confirmed')
     ");
     $stmt->execute([$today]);
     $todayStats = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         FROM cancellations
         WHERE status = 'pending'
     ");
+    $stmt->execute();
     $cancelStats = $stmt->fetch(PDO::FETCH_ASSOC);
     
     // Equipment usage

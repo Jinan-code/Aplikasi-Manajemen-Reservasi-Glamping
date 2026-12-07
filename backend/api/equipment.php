@@ -3,8 +3,8 @@ require_once '../config/config_sqlite.php';
 
 $conn = getDBConnection();
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && !isset($_GET['id'])) {
-    // Get all equipment
+// Get all equipment
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && !isset($_GET['id']) && !isset($_GET['check_availability'])) {
     $stmt = $conn->query("
         SELECT e.*, c.name as category_name 
         FROM equipment e 

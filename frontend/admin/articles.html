@@ -83,7 +83,7 @@
         
         async function loadArticles() {
             try {
-                const articles = await apiCall('articles.php?published=');
+                const articles = await apiCall('articles.php?published=all');
                 const container = document.getElementById('articlesList');
                 
                 if (articles.length === 0) {

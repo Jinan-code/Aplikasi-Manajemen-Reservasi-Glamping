@@ -5,16 +5,26 @@ $conn = getDBConnection();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && !isset($_GET['slug'])) {
     // Get all articles
-    $published = isset($_GET['published']) ? $_GET['published'] : '1';
-    
-    $stmt = $conn->prepare("
-        SELECT a.*, u.name as author_name
-        FROM articles a
-        LEFT JOIN users u ON a.author_id = u.id
-        WHERE a.published = ?
-        ORDER BY a.created_at DESC
-    ");
-    $stmt->execute([$published]);
+$published = isset($_GET['published']) ? $_GET['published'] : '1';
+
+    if ($published === '' || $published === 'all') {
+        $stmt = $conn->prepare("
+            SELECT a.*, u.name as author_name
+            FROM articles a
+            LEFT JOIN users u ON a.author_id = u.id
+            ORDER BY a.created_at DESC
+        ");
+        $stmt->execute();
+    } else {
+        $stmt = $conn->prepare("
+            SELECT a.*, u.name as author_name
+            FROM articles a
+            LEFT JOIN users u ON a.author_id = u.id
+            WHERE a.published = ?
+            ORDER BY a.created_at DESC
+        ");
+        $stmt->execute([$published]);
+    }
     $articles = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
     sendJSON($articles);

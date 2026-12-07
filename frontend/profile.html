@@ -70,7 +70,7 @@
                 </div>
             </div>
             
-            <div class="booking-history-heading"><h3 class="mt-2 mb-1">Riwayat Booking</h3><select id="bookingStatusFilter" class="form-select"><option value="all">Semua status</option><option value="pending">Menunggu</option><option value="confirmed">Dikonfirmasi</option><option value="completed">Selesai</option><option value="cancelled">Dibatalkan</option></select></div>
+            <div class="booking-history-heading"><h3 class="mt-2 mb-1">Riwayat Booking</h3><select id="bookingStatusFilter" class="form-select"><option value="all">Semua status</option><option value="pending">Menunggu</option><option value="confirmed">Dikonfirmasi</option><option value="completed">Selesai</option><option value="cancelled">Dibatalkan</option><option value="rejected">Pembatalan Ditolak</option></select></div>
             <div id="bookingsList">
                 <div class="spinner"></div>
             </div>
@@ -128,7 +128,11 @@
 
         function renderBookings() {
                 const filter = document.getElementById('bookingStatusFilter').value;
-                const bookings = bookingHistory.filter(booking => filter === 'all' || booking.status === filter);
+                const bookings = bookingHistory.filter(booking => {
+    if (filter === 'all') return true;
+    if (filter === 'rejected') return booking.cancellation_status === 'rejected';
+    return booking.status === filter;
+});
                 const container = document.getElementById('bookingsList');
                 
                 if (bookings.length === 0) {
@@ -163,12 +167,14 @@
                                     <td>${formatDate(b.start_date)} - ${formatDate(b.end_date)}</td>
                                     <td>${formatCurrency(parseFloat(b.total_price) + parseFloat(b.insurance_fee))}</td>
                                     <td>${statusBadge[b.status]}</td>
-                                    <td>
-                                        ${b.status === 'confirmed' && !b.cancellation_status ? 
-                                            `<button class="btn btn-danger" onclick="requestCancellation(${b.id})">Batalkan</button>` : 
-                                            b.cancellation_status ? `<span class="badge badge-warning">${b.cancellation_status}</span>` : '-'
-                                        }
-                                    </td>
+<td>
+    ${b.status === 'confirmed' && !b.cancellation_status ? 
+        `<button class="btn btn-danger" onclick="requestCancellation(${b.id})">Batalkan</button>` : 
+        b.cancellation_status === 'pending' ? `<span class="badge badge-warning">Menunggu pembatalan</span>` :
+        b.cancellation_status === 'approved' ? `<span class="badge badge-danger">Pembatalan disetujui</span>` :
+        b.cancellation_status === 'rejected' ? `<span class="badge badge-danger" style="background:#dc2626;">Pembatalan ditolak</span>` : '-'
+    }
+</td>
                                 </tr>
                             `).join('')}
                         </tbody>
