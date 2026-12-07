@@ -183,6 +183,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!document.querySelector('.whatsapp-float')) {
         const whatsapp = document.createElement('a');
         whatsapp.className = 'whatsapp-float';
+        whatsapp.style.setProperty('left', '24px', 'important');
+        whatsapp.style.setProperty('right', 'auto', 'important');
+        whatsapp.style.setProperty('bottom', '24px', 'important');
         whatsapp.href = 'https://wa.me/6281234567890?text=Halo%20Glamping%20Paradise%2C%20saya%20ingin%20bertanya%20tentang%20peminjaman%20alat.';
         whatsapp.target = '_blank';
         whatsapp.rel = 'noopener';
