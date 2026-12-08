@@ -69,6 +69,7 @@
                         <div id="bookingDetail"></div>
 
                         <div id="paymentSection" style="margin-top:1rem;"></div>
+                        <div id="cancelSection" style="margin-top:1rem;"></div>
                         <div id="rescheduleSection" style="margin-top:1rem;"></div>
 
                         <div style="margin-top:1rem; display:flex; gap:.5rem; flex-wrap:wrap;">
@@ -80,7 +81,7 @@
         </div>
     </section>
 
-    <script src="assets/js/app.js?v=4"></script>
+    <script src="assets/js/app.js?v=8"></script>
     <script>
         let currentBooking = null;
 
@@ -172,8 +173,8 @@
                             <form id="proofForm" enctype="multipart/form-data">
                                 <input type="hidden" name="booking_id" value="${booking.id}">
                                 <div class="form-group">
-                                    <label class="form-label">Upload Bukti Pembayaran (jpg/png/pdf, max 5MB)</label>
-                                    <input type="file" class="form-control" name="proof" accept="image/*,application/pdf" required>
+                                    <label class="form-label">Upload Bukti Pembayaran (JPG/PNG/WEBP/PDF, maks. 5MB)</label>
+                                    <input type="file" class="form-control" name="proof" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" required>
                                 </div>
                                 <button type="submit" class="btn btn-primary">Upload Bukti</button>
                             </form>
@@ -207,6 +208,26 @@
                 }
             } else {
                 document.getElementById('paymentSection').innerHTML = '';
+            }
+
+            // Cancellation
+            if (booking.status === 'pending' || booking.status === 'confirmed') {
+                document.getElementById('cancelSection').innerHTML = `
+                    <div class="card" style="background:var(--light-color);">
+                        <div class="card-body p-2">
+                            <h4>❌ Batalkan Booking</h4>
+                            <p style="color:var(--gray);font-size:.9rem;">Ajukan pembatalan booking ini. Refund mengikuti kebijakan asuransi dan waktu pembatalan.</p>
+                            <button type="button" class="btn btn-danger" id="cancelBookingBtn">Ajukan Pembatalan</button>
+                            <div id="cancelAlert" style="margin-top:.5rem;"></div>
+                        </div>
+                    </div>
+                `;
+                const cancelBtn = document.getElementById('cancelBookingBtn');
+                if (cancelBtn) {
+                    cancelBtn.addEventListener('click', () => requestCancellationGuest(booking));
+                }
+            } else {
+                document.getElementById('cancelSection').innerHTML = '';
             }
 
             // Reschedule
@@ -254,6 +275,100 @@
             } else {
                 document.getElementById('rescheduleSection').innerHTML = '';
             }
+        }
+
+        async function requestCancellationGuest(booking) {
+            const reasons = [
+                { value: 'perubahan_rencana', label: 'Perubahan rencana perjalanan' },
+                { value: 'cuaca_buruk', label: 'Cuaca buruk / tidak mendukung' },
+                { value: 'sakit', label: 'Sakit / masalah kesehatan' },
+                { value: 'darurat_keluarga', label: 'Darurat keluarga / urusan mendadak' },
+                { value: 'budget', label: 'Alasan anggaran / keuangan' },
+                { value: 'peralatan_tidak_sesuai', label: 'Peralatan tidak sesuai kebutuhan' },
+                { value: 'lokasi_akses', label: 'Masalah akses / lokasi sulit dijangkau' },
+                { value: 'lainnya', label: 'Lainnya (tulis sendiri)' }
+            ];
+
+            const modalHtml = `
+                <div class="modal-overlay" id="cancelModal" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:99999;padding:1rem;box-sizing:border-box;">
+                    <div class="modal" style="background:#ffffff;color:#1f2937;padding:1.5rem;border-radius:12px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;">
+                        <h3 style="margin:0 0 0.5rem;font-size:1.25rem;">Alasan Pembatalan Booking</h3>
+                        <p style="color:#6b7280;margin:0 0 1rem;font-size:0.9rem;">Pilih alasan utama pembatalan ini:</p>
+                        <div id="reasonOptions" style="display:grid;gap:0.5rem;margin-bottom:1rem;">
+                            ${reasons.map((r, i) => `
+                                <label style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;border:2px solid #e5e7eb;border-radius:8px;cursor:pointer;transition:all 0.2s;background:#f9fafb;" data-reason="${r.value}">
+                                    <input type="radio" name="cancelReason" value="${r.value}" ${i === 0 ? 'checked' : ''} style="width:18px;height:18px;accent-color:#ef4444;cursor:pointer;">
+                                    <span style="font-size:0.95rem;line-height:1.4;">${r.label}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                        <div id="customReasonGroup" style="margin-bottom:1rem;display:none;">
+                            <label style="display:block;font-weight:600;margin-bottom:0.5rem;font-size:0.9rem;">Jelaskan Alasan Anda</label>
+                            <textarea id="customReason" rows="3" placeholder="Tuliskan alasan detail di sini..." style="width:100%;padding:0.75rem;border:2px solid #e5e7eb;border-radius:8px;font-size:0.95rem;font-family:inherit;resize:vertical;box-sizing:border-box;"></textarea>
+                        </div>
+                        <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;">
+                            <button type="button" id="cancelBtn" style="padding:0.6rem 1.2rem;border:1px solid #d1d5db;background:#fff;color:#374151;border-radius:8px;cursor:pointer;font-size:0.95rem;">Batal</button>
+                            <button type="button" id="confirmCancelBtn" style="padding:0.6rem 1.2rem;border:none;background:#ef4444;color:#fff;border-radius:8px;cursor:pointer;font-size:0.95rem;font-weight:600;">Kirim Permintaan</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            const modal = document.getElementById('cancelModal');
+            const customGroup = document.getElementById('customReasonGroup');
+            const customTextarea = document.getElementById('customReason');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const confirmBtn = document.getElementById('confirmCancelBtn');
+
+            const labels = modal.querySelectorAll('#reasonOptions label');
+            const radios = modal.querySelectorAll('input[name="cancelReason"]');
+            const updateHighlight = () => {
+                labels.forEach(l => {
+                    const r = l.querySelector('input');
+                    if (r && r.checked) { l.style.borderColor = '#ef4444'; l.style.background = '#fef2f2'; }
+                    else { l.style.borderColor = '#e5e7eb'; l.style.background = '#f9fafb'; }
+                });
+                const selected = modal.querySelector('input[name="cancelReason"]:checked');
+                customGroup.style.display = (selected && selected.value === 'lainnya') ? 'block' : 'none';
+            };
+            radios.forEach(r => r.addEventListener('change', updateHighlight));
+            updateHighlight();
+
+            const closeModal = () => modal.remove();
+            cancelBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+            const escHandler = (e) => { if (e.key === 'Escape') { closeModal(); document.removeEventListener('keydown', escHandler); } };
+            document.addEventListener('keydown', escHandler);
+
+            confirmBtn.addEventListener('click', async () => {
+                const selected = modal.querySelector('input[name="cancelReason"]:checked');
+                let reason = selected ? selected.value : '';
+                if (reason === 'lainnya') {
+                    const custom = customTextarea.value.trim();
+                    if (!custom) { alert('Silakan tuliskan alasan pembatalan'); return; }
+                    reason = custom;
+                }
+                closeModal();
+                document.removeEventListener('keydown', escHandler);
+
+                const alertBox = document.getElementById('cancelAlert');
+                try {
+                    const result = await apiCall('bookings.php?action=cancel', 'POST', {
+                        booking_id: booking.id,
+                        booking_code: booking.booking_code,
+                        email: booking.contact_email,
+                        reason: reason
+                    });
+                    if (alertBox) alertBox.innerHTML = `<div class="alert alert-success">${result.message || 'Pembatalan terkirim'}</div>`;
+                    const refreshed = await apiCall(`bookings.php?action=ticket&booking_code=${encodeURIComponent(booking.booking_code)}&email=${encodeURIComponent(booking.contact_email)}`);
+                    currentBooking = refreshed;
+                    renderBooking(refreshed);
+                } catch (error) {
+                    if (alertBox) alertBox.innerHTML = `<div class="alert alert-error">${error.message}</div>`;
+                }
+            });
         }
     </script>
 </body>

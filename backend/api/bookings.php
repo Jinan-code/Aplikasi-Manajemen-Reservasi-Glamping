@@ -156,7 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
     $user = authenticate();
     
     $stmt = $conn->prepare("
-        SELECT b.*, e.name as equipment_name, c.status as cancellation_status, c.refund_amount
+        SELECT b.*, e.name as equipment_name, c.status as cancellation_status, c.reason as cancellation_reason, c.refund_amount
         FROM bookings b
         JOIN equipment e ON b.equipment_id = e.id
         LEFT JOIN cancellations c ON b.id = c.booking_id
@@ -175,10 +175,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
     requireRole($user, 'staff', 'admin');
     
     $stmt = $conn->query("
-        SELECT b.*, e.name as equipment_name, u.name as user_name, u.email as user_email
+        SELECT b.*, e.name as equipment_name, u.name as user_name, u.email as user_email, u.phone as user_phone,
+               c.status as cancellation_status, c.reason as cancellation_reason, c.refund_amount
         FROM bookings b
         JOIN equipment e ON b.equipment_id = e.id
         JOIN users u ON b.user_id = u.id
+        LEFT JOIN cancellations c ON b.id = c.booking_id
         ORDER BY b.created_at DESC
     ");
     $bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -193,7 +195,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
     
     $today = date('Y-m-d');
     $stmt = $conn->prepare("
-        SELECT b.*, e.name as equipment_name, u.name as user_name
+        SELECT b.*, e.name as equipment_name, u.name as user_name, u.email as user_email, u.phone as user_phone
         FROM bookings b
         JOIN equipment e ON b.equipment_id = e.id
         JOIN users u ON b.user_id = u.id
@@ -207,12 +209,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['action']) && $_GET['action'] === 'cancel') {
     // Request cancellation
-    $user = authenticate();
     $data = getRequestData();
-    
-    $stmt = $conn->prepare("SELECT * FROM bookings WHERE id = ? AND user_id = ?");
-    $stmt->execute([$data['booking_id'], $user['id']]);
-    $booking = $stmt->fetch(PDO::FETCH_ASSOC);
+    $booking = null;
+    if (isset($data['booking_id']) && isset($data['booking_code']) && isset($data['email'])) {
+        // guest flow: verify by booking_code + email/phone
+        $stmt = $conn->prepare("SELECT * FROM bookings WHERE id = ? AND booking_code = ? AND (contact_email = ? OR contact_phone = ?)");
+        $stmt->execute([$data['booking_id'], $data['booking_code'], $data['email'], $data['email']]);
+        $booking = $stmt->fetch(PDO::FETCH_ASSOC);
+    } else {
+        $user = authenticate();
+        $stmt = $conn->prepare("SELECT * FROM bookings WHERE id = ? AND user_id = ?");
+        $stmt->execute([$data['booking_id'], $user['id']]);
+        $booking = $stmt->fetch(PDO::FETCH_ASSOC);
+    }
     
     if (!$booking) {
         sendJSON(['message' => 'Booking not found'], 404);
@@ -262,7 +271,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
     
     $stmt = $conn->query("
         SELECT c.*, b.booking_code, b.start_date, b.end_date, b.total_price,
-               e.name as equipment_name, u.name as user_name
+               b.contact_name, b.contact_email, b.contact_phone,
+               e.name as equipment_name, u.name as user_name, u.email as user_email, u.phone as user_phone
         FROM cancellations c
         JOIN bookings b ON c.booking_id = b.id
         JOIN equipment e ON b.equipment_id = e.id
@@ -404,22 +414,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['action'] ?? '') === 'paymen
     $booking = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$booking) sendJSON(['message' => 'Booking tidak ditemukan'], 404);
 
-    if (!isset($_FILES['proof']) || $_FILES['proof']['error'] !== UPLOAD_ERR_OK) {
+    if (!isset($_FILES['proof'])) {
         sendJSON(['message' => 'File bukti pembayaran wajib diupload'], 400);
+    }
+    if ($_FILES['proof']['error'] !== UPLOAD_ERR_OK) {
+        $uploadErrors = [
+            UPLOAD_ERR_INI_SIZE => 'Ukuran file melewati batas upload PHP di server.',
+            UPLOAD_ERR_FORM_SIZE => 'Ukuran file melebihi batas yang diizinkan.',
+            UPLOAD_ERR_PARTIAL => 'File hanya terupload sebagian. Coba pilih ulang file.',
+            UPLOAD_ERR_NO_FILE => 'File bukti pembayaran wajib diupload.',
+            UPLOAD_ERR_NO_TMP_DIR => 'Folder temporary upload PHP tidak tersedia.',
+            UPLOAD_ERR_CANT_WRITE => 'Server tidak dapat menulis file upload sementara.',
+            UPLOAD_ERR_EXTENSION => 'Upload dihentikan oleh konfigurasi PHP.'
+        ];
+        $message = $uploadErrors[$_FILES['proof']['error']] ?? 'Upload gagal karena kesalahan server.';
+        sendJSON(['message' => $message], 400);
     }
     $file = $_FILES['proof'];
     if ($file['size'] > 5 * 1024 * 1024) sendJSON(['message' => 'Ukuran file maksimal 5MB'], 400);
-    $allowed = ['image/jpeg','image/png','image/webp','application/pdf'];
+    $extensionsByMime = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'application/pdf' => 'pdf'
+    ];
     $finfo = finfo_open(FILEINFO_MIME_TYPE);
     $mime = finfo_file($finfo, $file['tmp_name']);
     finfo_close($finfo);
-    if (!in_array($mime, $allowed, true)) sendJSON(['message' => 'Format file tidak didukung'], 400);
+    if (!isset($extensionsByMime[$mime])) sendJSON(['message' => 'Format file tidak didukung'], 400);
 
-    $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
-    if (!$ext) { $ext = ($mime === 'application/pdf') ? 'pdf' : 'jpg'; }
-    $filename = 'payment_' . $bookingId . '_' . time() . '.' . $ext;
-    $target = __DIR__ . '/../uploads/' . $filename;
-    if (!move_uploaded_file($file['tmp_name'], $target)) sendJSON(['message' => 'Gagal menyimpan file'], 500);
+    $filename = 'payment_' . $bookingId . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extensionsByMime[$mime];
+    $uploadDirectory = __DIR__ . '/../uploads';
+    if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0755, true) && !is_dir($uploadDirectory)) {
+        sendJSON(['message' => 'Folder backend/uploads belum tersedia dan tidak dapat dibuat oleh server.'], 500);
+    }
+    if (!is_writable($uploadDirectory)) {
+        sendJSON(['message' => 'Server tidak memiliki izin tulis ke folder backend/uploads. Berikan izin tulis kepada Apache lalu coba lagi.'], 500);
+    }
+    $target = $uploadDirectory . DIRECTORY_SEPARATOR . $filename;
+    if (!move_uploaded_file($file['tmp_name'], $target)) {
+        error_log('Payment proof upload failed: unable to move uploaded file to backend/uploads.');
+        sendJSON(['message' => 'Gagal menyimpan file ke backend/uploads. Pastikan folder dapat ditulis oleh Apache.'], 500);
+    }
 
     $stmt = $conn->prepare("UPDATE bookings SET payment_proof = ?, payment_status = 'pending', updated_at = CURRENT_TIMESTAMP WHERE id = ?");
     $stmt->execute([$filename, $bookingId]);
